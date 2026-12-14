@@ -87,7 +87,7 @@ function Burgers(;
                             FWt21((t,x,u)->dQfun(t,x,u)) )
     
     #Mesh:
-    MeshFile            = "$(@__DIR__)/../../temp/ExponentialBoundaryLayer_AMA_SC$(SC).db"
+    MeshFile            = "$(@__DIR__)/../../temp/ExponentialBoundaryLayer_AMA_SC0.db"
 #     MeshFile            = "$(@__DIR__)/../../temp/ExponentialBoundaryLayer_SC$(SC).geo"
 #     NX                  = Int(ceil(1.0/(hp0*FesOrder)))
 #     TrMesh_Rectangle_Create!(MeshFile, 0.0, 1.0, NX, 0.0, 1.0, NX)
