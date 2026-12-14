@@ -7,7 +7,7 @@
 # Editable options:
 #SBATCH --job-name=cylinder
 #SBATCH --partition=cn2
-#SBATCH --array=1
+#SBATCH --array=2-14%10
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=20G
 
