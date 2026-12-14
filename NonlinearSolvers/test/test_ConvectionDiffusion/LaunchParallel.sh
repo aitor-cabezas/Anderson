@@ -5,9 +5,9 @@
 # NOTE: SBATCH parameters must be defined first. Do not define any variable before them.
 
 # Editable options:
-#SBATCH --job-name=Burgers
+#SBATCH --job-name=cylinder
 #SBATCH --partition=cn2
-#SBATCH --array=2-13,15-26%10
+#SBATCH --array=1,14
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=20G
 
