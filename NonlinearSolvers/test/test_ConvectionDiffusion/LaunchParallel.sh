@@ -7,7 +7,7 @@
 # Editable options:
 #SBATCH --job-name=Burgers
 #SBATCH --partition=cn2
-#SBATCH --array=1,14
+#SBATCH --array=2-13,15-26%10
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=20G
 
