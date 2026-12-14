@@ -1,0 +1,165 @@
+#deltax = 0.1, TolS=1e-5
+
+#SCILU0:
+1L Muy bien
+1R Muy bien
+2L Muy bien
+2R Muy bien
+
+#BJ:
+Todos mal
+
+#ILU0:
+Todos bien
+
+---------------
+
+ExponentialBoundaryLayer(0.05, 5, LSType="DominantILU0", AndersonUpdateType=1, PrecondType="L", deltax=1e-3, B=0.1, TolS=1e-6, PlotFig=false);
+#deltax = 1e-3, TolS=1e-6, B=0.1, hp0=0.05, p=5
+
+ExponentialBoundaryLayer(0.05, 5, LSType="DominantILU0", AndersonUpdateType=2, PrecondType="R", deltax=1e-3, B=1.0, TolS=1e-7, PlotFig=false)
+
+#SCILU0:
+Todos muy bien
+
+#ILU0:
+1L, 2L muy bien
+1R muy mal
+2R según el ordenador
+
+----
+
+Más estable la convergencia cuando los resolvedores lineales se detienen por la tolerancia en "g".
+
+----
+
+Precon Anderson es invariante ante cambios de escala en "x"??? Yo creo que no.
+
+Inestabilidad en x=0.995, y=0.924
+
+2R es muy sensible a la malla. ¿Cómo reproducir resultados?
+Clarificar relación entre GB precondicionado y Anderson/NGMRES?
+Probar updated Jacobi?
+
+----
+
+ExponentialBoundaryLayer(LSType="ILU0_GMRES", AndersonUpdateType=2, PrecondType="L", epsilon=0e-6, deltax=1e-3, B=0.0, TolS=1e-6, PlotFig=true, a_u=0.0, a_0=1.0, AndersonMemory=100)
+
+--------------------------------------------------
+
+SC1000:
+a_u = 0.5, a_0 = 0.0, epsilon = 1e-4, deltax = 1e-5, B=1.0, 
+
+--------------------------------------------------
+
+Flujo compresible no funciona bien precondicionar con J.
+
+Mejor hacer paso de Euler?
+Mu - Ju = Mu + f - Ju 
+u = (M-J)\(Mu-Ju+f) = u - (J-M)\f
+Es decir, precondicionar con J-M
+
+Con Euler explícito:
+Mu = Mu + f
+u = u - (-M)\f
+Dif'icil de justificar. Quizás decir que M\f tiene autovalores negativos (soluci'on estacionaria f'isicamente estable.
+
+Opciones:
+
+-BILU0. Cómo se calcula la inversa si hay pivotaje? Cómo se detectan los bloques?
+
+-BlockJacobi-II? (Extensión de BILU0). Se invierte cada bloque, no como ahora, que se calcula la factorización ILU0.
+
+-Euler implícito? Precondicionar con -(M-J)
+
+-Euler explícito? Precondicionar con M. Es lo mismo que Picard?
+
+-Chebyshev? 
+
+-Leong et al?
+
+---
+
+NACA_TD(nu=0.1, kappa_rho_cv=0.2, t_f=2.0, PlotFig=true, SaveRes=true, SC=1);
+NACA_TD(nu=0.1, kappa_rho_cv=0.2, t_f=4.0, PlotFig=true, SaveRes=true, SC=2, StartFrom=1);
+
+De momento, se factoriza la matriz.
+
+NACA(nu=0.1, kappa_rho_cv=0.2, tau=10.0, PlotFig=true, SaveRes=true, SC=0, StartFrom=2, PrecondType="UpdatedL", MaxIter=50);
+Funciona
+
+NACA(nu=0.1, kappa_rho_cv=0.2, tau=10.0, PlotFig=true, SaveRes=true, SC=0, StartFrom=1, PrecondType="UpdatedL", MaxIter=50);
+No funciona
+
+NACA(nu=0.1, kappa_rho_cv=0.2, tau=10.0, PlotFig=true, SaveRes=true, SC=0, StartFrom=2, PrecondType="L", MaxIter=50)
+Funciona
+
+NACA(nu=0.1, kappa_rho_cv=0.2, tau=10.0, PlotFig=true, SaveRes=true, SC=0, StartFrom=1, PrecondType="L", MaxIter=50)
+Funciona
+
+NACA(nu=0.1, kappa_rho_cv=0.2, tau=10.0, PlotFig=true, SaveRes=true, SC=0, StartFrom=-1, PrecondType="L", MaxIter=50)
+Reduce el residuo, pero va muy lento
+
+NACA(nu=0.1, kappa_rho_cv=0.2, tau=Inf, PlotFig=true, SaveRes=true, SC=0, StartFrom=-1, PrecondType="L", MaxIter=50)
+Reduce el residuo, pero va muy lento
+
+NACA(nu=0.1, kappa_rho_cv=0.2, tau=10.0, PlotFig=true, SaveRes=true, SC=0, StartFrom=2, AndersonUpdateType=1, PrecondType="L", MaxIter=50)
+Funciona
+
+NACA(nu=0.1, kappa_rho_cv=0.2, tau=10.0, PlotFig=true, SaveRes=true, SC=0, StartFrom=1, AndersonUpdateType=1, PrecondType="L", MaxIter=50)
+No funciona
+
+NACA(epsilon=1e-4, nu=0.01, kappa_rho_cv=0.02, tau=Inf, PlotFig=true, SaveRes=true, SC=0, StartFrom=-1, PrecondType="L", MaxIter=200, AndersonMemory=20);
+Funciona
+
+NACA(epsilon=1e-4, nu=1e-3, kappa_rho_cv=2e-3, tau=Inf, PlotFig=true, SaveRes=true, SC=0, StartFrom=-1, PrecondType="L", MaxIter=200, AndersonMemory=20);
+Funciona
+
+NACA(epsilon=1e-4, nu=1e-1, kappa_rho_cv=2e-1, tau=Inf, PlotFig=true, SaveRes=true, SC=0, StartFrom=-1, PrecondType="L", MaxIter=200, AndersonMemory=20);
+No funciona
+
+NACA(epsilon=1e-2, nu=1e-1, kappa_rho_cv=2e-1, tau=Inf, PlotFig=true, SaveRes=true, SC=0, StartFrom=-1, AndersonUpdateType=2, PrecondType="L", MaxIter=600, AndersonMemory=20);
+No funciona
+
+---
+
+NACA(epsilon=1e-4, nu=1e-1, kappa_rho_cv=2e-1, tau=Inf, PlotFig=true, SaveRes=true, SC=0, StartFrom=-1, AndersonUpdateType=2, PrecondType="L", MaxIter=200, AndersonMemory=20);
+NACA(epsilon=1e-4, nu=1e-1, kappa_rho_cv=2e-1, tau=Inf, PlotFig=true, SaveRes=true, SC=1, StartFrom=0, AndersonUpdateType=2, PrecondType="L", MaxIter=200, AndersonMemory=20);
+NACA(epsilon=0e-4, nu=1e-1, kappa_rho_cv=2e-1, tau=Inf, PlotFig=true, SaveRes=true, SC=2, StartFrom=1, AndersonUpdateType=2, PrecondType="L", MaxIter=200, AndersonMemory=20);
+Funciona con factorización completa
+
+---
+
+Con nu=1e-3, Pr=0.70, también funciona dar 10 iteraciones con epsilon=1e-4 y luego seguir con epsilon=0. Los resultados son similares.
+
+---
+
+NACA(epsilon=1e-4, nu=1e-3, kappa_rho_cv=2e-3, tau=Inf, PlotFig=true, SaveRes=true, SC=10, StartFrom=-1, AndersonUpdateType=2, PrecondType="L", MaxIter=600, AndersonMemory=20, LSType="PILU0");
+
+NACA(epsilon=0e-4, nu=1e-2, kappa_rho_cv=2e-2, tau=Inf, PlotFig=true, SaveRes=true, SC=11, StartFrom=10, AndersonUpdateType=2, PrecondType="L", MaxIter=600, AndersonMemory=20, LSType="PILU0");
+
+NACA(epsilon=0e-4, nu=1e-1, kappa_rho_cv=2e-1, tau=Inf, PlotFig=true, SaveRes=true, SC=12, StartFrom=11, AndersonUpdateType=2, PrecondType="L", MaxIter=600, AndersonMemory=20, LSType="PILU0");
+Aquí ya se ven diferencias entre L y R
+
+
+---
+
+cylinder(M0=0.1, nu=1e-3, kappa_rho_cv=2e-3, SpaceAdapt=true, TolS=1e-4, AndersonMemory=100, MaxIter=400, PlotFig=true, SaveRes=true, SC=0, StartFrom=-1);
+Funciona. Con AndersonMemory=20 no lo hace. Con AndersonMemory=400 alcanza errores menores. hmax=hBound o hmax=1e9 no influye mucho (el sistema se resuelve igual, lo que es peor es la resolución espacial)
+
+2R:
+Con AM=20, AM=100 funciona, con AM=400 no porque no olvida las iteraciones malas
+
+1L:
+AM=20: inestable, AM=100 funciona (aunque es ruidoso), AM=400 también funciona
+
+1R:
+No funciona en ningún caso (AM=20, 100, 400)
+
+M=0.2 (partiendo de la soluci'on para M=0.1)
+2L:  20 OK, 100 OK, 400 OK
+2R: 20 inestable, 100 ruido+meseta, 100 ruido+meseta
+
+---
+
+nIter=281, fEvals=282, nSigma=281, |x|=1.04e+00, |p|=4.03e-13, |g0|=2.26e-02, |g|=3.32e-13, CPU time=3.12e+01 sec.
