@@ -22,10 +22,10 @@ try
         MaxIter              = parse(Int,ARGS[6])
         AndersonUpdateType   = parse(Int,ARGS[7])
         PrecondType          = ARGS[8]
-        UseExact             = parse(Int,ARGS[9])
-        StartFrom            = parse(Int,ARGS[10])
+        StartFrom            = parse(Int,ARGS[9])
+        UseExact             = parse(Int,ARGS[10])
         SC                   = parse(Int,ARGS[11])
-        cylinder(u0=u0,nu=nu,kappa_rho_cv=kappa_rho_cv,AndersonMemory=AndersonMemory,MaxIter=MaxIter,AndersonUpdateType=AndersonUpdateType,PrecondType=PrecondType,UseExact=UseExact,StartFrom=StartFrom,SC=SC,SaveRes=true)
+        cylinder(u0=u0,nu=nu,kappa_rho_cv=kappa_rho_cv,AndersonMemory=AndersonMemory,MaxIter=MaxIter,AndersonUpdateType=AndersonUpdateType,PrecondType=PrecondType,StartFrom=StartFrom,UseExact=UseExact,SC=SC,SaveRes=true)
         
     else
         error("Undefined problem $(ProblemName)")
