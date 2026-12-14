@@ -31,11 +31,11 @@ module load julia
 module load bamg
 
 # Read line $SLURM_TASK_ID of $SLURM_JOB_NAME.txt file to get input arguments:
-ARGS=$( awk 'NR=='$SLURM_ARRAY_TASK_ID 'test/test_ConvectionDiffusionReaction/'$SLURM_JOB_NAME.lp )
+ARGS=$(awk 'NR=='$SLURM_ARRAY_TASK_ID' NonlinearSolvers/test/test_ConvectionDiffusion/'$SLURM_JOB_NAME.lp)
 
 #Call Julia:
-# srun --exclusive julia -t$SLURM_CPUS_PER_TASK test/test_ConvectionDiffusion/Launch.jl $ARGS
-srun --exclusive julia test/test_ConvectionDiffusion/Launch.jl $ARGS
+# srun --exclusive julia -t$SLURM_CPUS_PER_TASK NonlinearSolvers/test/test_ConvectionDiffusion/Launch.jl $ARGS
+srun --exclusive julia NonlinearSolvers/test/test_ConvectionDiffusion/Launch.jl $ARGS
 
 #Finish:
 echo "Finished on $(date)"
