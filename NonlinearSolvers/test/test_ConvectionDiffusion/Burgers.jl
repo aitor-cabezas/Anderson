@@ -166,8 +166,6 @@ function Burgers(;
             error("check arguments")
         elseif B!=load(FileName, "B")
             error("check arguments")
-        elseif deltax!=load(FileName, "deltax")
-            error("check arguments")
         elseif hpmin!=load(FileName, "hpmin")
             error("check arguments")
         elseif Nx!=load(FileName, "Nx")
