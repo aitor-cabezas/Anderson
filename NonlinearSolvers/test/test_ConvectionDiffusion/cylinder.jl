@@ -4,36 +4,36 @@ include("TISolver.jl")
 #cylinder(u0=0.1, nu=1e-3, kappa_rho_cv=2e-3, PlotFig=true, SaveRes=true, AndersonMemory=400, MaxIter=400, SC=2001, UseExact=2000, StartFrom=-1, AndersonUpdateType=2, PrecondType="L");
 
 function cylinder(;
-    u0::Float64=0.1, epsilon::Float64=0.0, nu::Float64=2e-2, kappa_rho_cv::Float64=4e-2, 
-    tau::Float64=Inf, lambda::Float64=1.0, 
-    #
-    FesOrder::Int=5, hpBound::Float64=0.05, hpCylinder::Float64=0.005, RCylinder::Float64=0.25, 
-    SpaceAdapt::Bool=false, TolS::Float64=1e-4, 
-    #
-    AndersonUpdateType::Int=2, AndersonMemory::Int=400, 
-    PrecondType::String="L", LSType::String="PILU0", 
-    MaxIter::Int=100, UseExact::Int=-1, StartFrom::Int=-1, 
-    #
-    PlotFig::Bool=false, 
-    PlotVars::Vector{String}=["M", "v", "p"], wFig::Float64=9.50, hFig::Float64=6.50, 
-    SaveFig::Bool=false, 
-    #
-    SaveRes::Bool=true, 
-    #
-    SC::Int=0)
-    
+                  u0::Float64=0.1, epsilon::Float64=0.0, nu::Float64=1e-3, kappa_rho_cv::Float64=2e-3,
+                  tau::Float64=Inf, lambda::Float64=1.0,
+                  #
+                  FesOrder::Int=5, hpBound::Float64=0.05, hpCylinder::Float64=0.005, RCylinder::Float64=0.10,
+                  SpaceAdapt::Bool=false, TolS::Float64=1e-4,
+                  #
+                  AndersonUpdateType::Int=2, AndersonMemory::Int=400,
+                  PrecondType::String="L", LSType::String="PILU0",
+                  MaxIter::Int=100, UseExact::Int=-1, StartFrom::Int=-1,
+                  #
+                  PlotFig::Bool=false,
+                  PlotVars::Vector{String}=["rho", "M", "v", "p"], wFig::Float64=9.50, hFig::Float64=6.50,
+                  SaveFig::Bool=false,
+                  #
+                  SaveRes::Bool=true,
+                  #
+                  SC::Int=0)
+
     #---------------------------------------------------------------------
     #PROBLEM DATA:
-    
-    #NOTE: The argument of the functions can be AbstractArray, and hence the output 
-    #is a type-unstable AbstractArray. However, when FunctionWrapper is used, the 
+
+    #NOTE: The argument of the functions can be AbstractArray, and hence the output
+    #is a type-unstable AbstractArray. However, when FunctionWrapper is used, the
     #argument is going to be <:AMF64 and the output a Matrix{Float64}.
-    
+
     #Upwind conditions:
     gamma       = 1.4
     rho0        = 1.0
     p0          = 1.0
-    
+
     function uLeft(t::Float64, x::Vector{<:AAF64})
         rho         = @. 0.0*x[1] + rho0
         rhovx       = @. 0.0*x[1] + rho0*u0
@@ -47,11 +47,11 @@ function cylinder(;
     end
     BC_left         = SubsonicInlet1(FWt11((t,x)->uLeft(t,x)))
     BC_right        = SubsonicOutlet1(FWt11((t,x)->uRight(t,x)))
-#     BC_left         = SupersonicInlet1(FWt11((t,x)->uLeft(t,x)))
-#     BC_right        = SupersonicOutlet1()
+    #     BC_left         = SupersonicInlet1(FWt11((t,x)->uLeft(t,x)))
+    #     BC_right        = SupersonicOutlet1()
     BC_walls        = SlipAdiabatic()
     BC_cyl          = NoSlipAdiabatic()
-    
+
     #Initial guess and function to adapt the mesh:
     function u0fun(x::Vector{<:AAF64})
         rho         = @. 0.0*x[1] + rho0
@@ -60,35 +60,37 @@ function cylinder(;
         rhoE        = @. 0.0*x[1] + p0/(gamma-1) + 0.5*rhovx^2/rho
         return [ rho, rhovx, rhovy, rhoE ]
     end
-#     function u0fun(x::Vector{<:AAF64})
-#         r           = @. sqrt(x[1]^2 + x[2]^2)
-#         wake        = @. SmoothHeaviside(x[1], nu, 0.0, 1.0) *
-#                             SmoothHeaviside(x[2]-RCylinder, nu, 1.0, 0.0) *
-#                             SmoothHeaviside(x[2]+RCylinder, nu, 0.0, 1.0)
-#         rho         = @. 0.0*x[1] + rho0
-#         rhovx       = @. 0.0*x[1] + rho0*u0*(1.0-exp(-(r-RCylinder)/nu))*(1.0-wake)
-#         rhovy       = @. 0.0*x[1]
-#         rhoE        = @. 0.0*x[1] + p0/(gamma-1) + 0.5*rhovx^2/rho
-#         return [ rho, rhovx, rhovy, rhoE ]
-#     end
+    #     function u0fun(x::Vector{<:AAF64})
+    #         r           = @. sqrt(x[1]^2 + x[2]^2)
+    #         wake        = @. SmoothHeaviside(x[1], nu, 0.0, 1.0) *
+    #                             SmoothHeaviside(x[2]-RCylinder, nu, 1.0, 0.0) *
+    #                             SmoothHeaviside(x[2]+RCylinder, nu, 0.0, 1.0)
+    #         rho         = @. 0.0*x[1] + rho0
+    #         rhovx       = @. 0.0*x[1] + rho0*u0*(1.0-exp(-(r-RCylinder)/nu))#*(1.0-wake)
+    #         rhovy       = @. 0.0*x[1]
+    #         rhoE        = @. 0.0*x[1] + p0/(gamma-1) + 0.5*rhovx^2/rho
+    #         return [ rho, rhovx, rhovy, rhoE ]
+    #     end
     function uAMAfun(x::Vector{<:AAF64})
         r           = @. sqrt(x[1]^2 + x[2]^2)
         wake        = @. SmoothHeaviside(x[1], nu, 0.0, 1.0) *
-                            SmoothHeaviside(x[2]-RCylinder, nu, 1.0, 0.0) *
-                            SmoothHeaviside(x[2]+RCylinder, nu, 0.0, 1.0)
-        rho         = @. 0.0*x[1] + rho0
-        rhovx       = @. 0.0*x[1] + rho0*u0*(1.0-exp(-(r-RCylinder)/nu))*(1.0-wake)
-        rhovy       = @. 0.0*x[1]
-        rhoE        = @. 0.0*x[1] + p0/(gamma-1) + 0.5*rhovx^2/rho
-        return [ rho, rhovx, rhovy, rhoE ]
+            SmoothHeaviside(x[2]-RCylinder, nu, 1.0, 0.0) *
+                SmoothHeaviside(x[2]+RCylinder, nu, 0.0, 1.0)
+            rho         = @. 0.0*x[1] + rho0
+            rhovx       = @. 0.0*x[1] + rho0*u0*(1.0-exp(-(r-RCylinder)/1e-3))
+            #         rhovx       = @. 0.0*x[1] + rho0*u0*(1.0-exp(-(r-RCylinder)/nu))*(1.0-wake)
+            rhovy       = @. 0.0*x[1]
+            rhoE        = @. 0.0*x[1] + p0/(gamma-1) + 0.5*rhovx^2/rho
+            return [ rho, rhovx, rhovy, rhoE ]
     end
-    
+
     #Create mesh:
-#     MeshFile                = "$(@__DIR__)/../../temp/SC$(SC).geo"
-#     TrMesh_cylinder_Create!(MeshFile, hBound=FesOrder*hpBound, 
-#         hCylinder=FesOrder*hpCylinder, R=RCylinder, B1=1.0, B2=2.0)
+    #     MeshFile                = "$(@__DIR__)/../../temp/SC$(SC).geo"
+    #     TrMesh_cylinder_Create!(MeshFile, hBound=FesOrder*hpBound,
+    #         hCylinder=FesOrder*hpCylinder, R=RCylinder, B1=1.0, B2=2.0)
+    #     MeshFile                = "$(@__DIR__)/../../temp/cylinder_AMA.db"
     MeshFile                = "$(@__DIR__)/../../temp/cylinder_NoAMA.db"
-    
+
     #Structure with gas data:
     GasModel                = GasIdeal()
     GasModel.gamma          = gamma
@@ -96,12 +98,12 @@ function cylinder(;
     GasModel.nu             = nu
     GasModel.beta           = 0.0
     GasModel.kappa_rho_cv   = kappa_rho_cv
-    
+
     #----------------------------------------------------------
     #INITIAL CONDITION:
-    
+
     t_ini                   = time()
-    
+
     #Create solver structure:
     solver                  = LIRKHyp_Start(GasModel)
     solver.ProblemName      = "cylinder"
@@ -116,78 +118,88 @@ function cylinder(;
     solver.SpaceAdapt       = SpaceAdapt
     solver.TolS_max         = TolS
     solver.TolS_min         = 0.0
-    
+
     #Set initial and boundary conditions:
-    solver.u0fun        = FW11((x) -> uAMAfun(x)) 
-    solver.BC           = [ BCW(BC_walls), BCW(BC_right), BCW(BC_walls), 
-                            BCW(BC_left), BCW(BC_cyl) ]
-    
+    solver.u0fun        = FW11((x) -> uAMAfun(x))
+    solver.BC           = [ BCW(BC_walls), BCW(BC_right), BCW(BC_walls),
+                           BCW(BC_left), BCW(BC_cyl) ]
+
     #Set up solver:
-#     ConvFlag            = LIRKHyp_InitialCondition!(solver)
+    #     ConvFlag            = LIRKHyp_InitialCondition!(solver)
     ConvFlag            = LIRKHyp_InitialCondition!(solver, hmax=FesOrder*hpBound)
-    
-#     figure()
-#     plot(solver.mesh)
-#     error("")
+
+    #     figure()
+    #     plot(solver.mesh)
+    #     error("")
+
+    #Mesh info:
+    hmesh_min           = 2*minimum(_hmin(solver.mesh))
+    hmesh_max           = 2*maximum(_hmax(solver.mesh))
+    global_ratio        = hmesh_max/hmesh_min
+    AR_max              = maximum(_hmax(solver.mesh)./_hmin(solver.mesh))
+    println("h_min=", sprintf1("%.2E", hmesh_min),
+            ", h_max=", sprintf1("%.2E", hmesh_max),
+            ", global_ratio=", sprintf1("%.2E", global_ratio),
+            ", AR_max=", sprintf1("%.2E", AR_max))
 
     #----------------------------------------------------------
     #TEST SOLVER:
-    
+
     #Impose exact solution:
     uv_exact            = NaN*1.0*solver.uv
     if UseExact>=0
         FileName        = "$(ResUbi)LIRKHyp_SC$(UseExact).jld2"
         if u0!=load(FileName, "u0")
             error("check arguments")
-        elseif nu!=load(FileName, "nu")
+            elseif nu!=load(FileName, "nu")
             error("check arguments")
-        elseif epsilon!=load(FileName, "epsilon")
+            elseif epsilon!=load(FileName, "epsilon")
             error("check arguments")
-        elseif kappa_rho_cv!=load(FileName, "kappa_rho_cv")
+            elseif kappa_rho_cv!=load(FileName, "kappa_rho_cv")
             error("check arguments")
         end
         uv_exact        .= load(FileName, "solver").uv
     end
-    
+
     #Starting guess:
     if StartFrom>=0
         FileName0           = "$(ResUbi)LIRKHyp_SC$(StartFrom).jld2"
         solver0             = load(FileName0, "solver")
         solver.uv           .= solver0.uv
-    else 
+    else
         nDofP               = solver.fes.PSpace.nDof
         NodesCoords         = solver.fes.PSpace.NodesCoords
-        xm                  = [ Matrix{Float64}(NodesCoords[:,1]), 
-                                Matrix{Float64}(NodesCoords[:,2]) ]
+        xm                  = [ Matrix{Float64}(NodesCoords[:,1]),
+                               Matrix{Float64}(NodesCoords[:,2]) ]
         solver.uv           .= 0.0
         u0_Nodes            = u0fun(xm)
         for II=1:solver.nVars
             solver.u[II][1:nDofP]  .= u0_Nodes[II][:]
         end
-    end    
-    
+    end
+
     # Solution of  the steady state
-    ConvFlag, fnorms, pnorms, 
-        gnorms, errs,   = Steady_State_Solve!(solver,
-                            AndersonUpdateType=AndersonUpdateType, 
-                            AndersonMemory=AndersonMemory, 
-                            PrecondType=PrecondType, 
-                            uv_exact=uv_exact, 
-                            tau=tau, lambda=lambda, epsilon=1*epsilon)
-                            
-#     display(ConvFlag)
-#     display(pnorms)
-#     display(gnorms)
-#     display(errs)
-    
+    ConvFlag, fnorms, pnorms,
+    gnorms, errs,   = Steady_State_Solve!(solver,
+                                          AndersonUpdateType=AndersonUpdateType,
+                                          AndersonMemory=AndersonMemory,
+                                          PrecondType=PrecondType,
+                                          uv_exact=uv_exact,
+                                          tau=tau, lambda=lambda, epsilon=1*epsilon)
+
+    #     display(ConvFlag)
+    #     display(pnorms)
+    #     display(gnorms)
+    #     display(errs)
+
     #Plot gnorm vs iter
     viter               = Vector(0:length(gnorms)-1)
-    
+
     #Plot norms:
     figure()
-#     semilogy(viter,fnorms./fnorms[1], "r")
-#     semilogy(viter,gnorms./gnorms[1], "b")
-#     semilogy(viter,pnorms./pnorms[1], "g")
+    #     semilogy(viter,fnorms./fnorms[1], "r")
+    #     semilogy(viter,gnorms./gnorms[1], "b")
+    #     semilogy(viter,pnorms./pnorms[1], "g")
     semilogy(viter,gnorms, "b")
     semilogy(viter,pnorms, "g")
     semilogy(viter,fnorms, "r")
@@ -196,27 +208,27 @@ function cylinder(;
     xlabel(latexstring("Iter"))
     ylabel(latexstring("g"))
     grid("on")
-    
+
     #Save results?
-    if SaveRes 
+    if SaveRes
         save("$(ResUbi)LIRKHyp_SC$(SC).jld2", "StudyCase", "cylinder",
-            "u0", u0, "epsilon", epsilon, "nu", nu, "kappa_rho_cv", kappa_rho_cv, 
-            "tau", tau, "hpCylinder", hpCylinder, "hpBound", hpBound, 
-            "solver", save(solver), 
-            "fnorms", fnorms, "gnorms", gnorms, "pnorms", pnorms, "errs", errs, 
-            "AndersonMemory", AndersonMemory, "MaxIter", MaxIter, 
-            "AndersonUpdateType", AndersonUpdateType, "PrecondType", PrecondType)
+             "u0", u0, "epsilon", epsilon, "nu", nu, "kappa_rho_cv", kappa_rho_cv,
+             "tau", tau, "hpCylinder", hpCylinder, "hpBound", hpBound,
+             "solver", save(solver),
+             "fnorms", fnorms, "gnorms", gnorms, "pnorms", pnorms, "errs", errs,
+             "AndersonMemory", AndersonMemory, "MaxIter", MaxIter,
+             "AndersonUpdateType", AndersonUpdateType, "PrecondType", PrecondType)
     end
-    
+
     #Plot results?
     #Function to plot solution:
     if PlotFig
-        
+
         mFig        = length(PlotVars)
         nFig        = 1
-        fig         = PyPlotSubPlots(mFig, nFig, left=0.9, right=0.4, bottom=1.1, top=1.0, 
-                        w=wFig, h=hFig)
-        
+        fig         = PyPlotSubPlots(mFig, nFig, left=0.9, right=0.4, bottom=1.1, top=1.0,
+                                     w=wFig, h=hFig)
+
         #Loop plot variables:
         for ii=1:length(PlotVars)
             PyPlot.subplot(mFig, nFig, ii)
@@ -224,43 +236,39 @@ function cylinder(;
             v_plot  = PlotContour(solver, solver.model, PlotVars[ii])
             PlotMesh!(solver.mesh, color="w")
             title(latexstring(LatexString(GasModel, PlotVars[ii])),
-                fontsize=10)
+                  fontsize=10)
             println(PlotVars[ii], ": min=", minimum(v_plot), ", max=", maximum(v_plot))
         end
-            
-        if SaveFig
-            savefig("$(VideosUbi)SC$(SC)_Contour_$(nb_SaveFig).png", dpi=800, pad_inches=0)
-        end
-        
+
     end
-    
+
     return solver
-    
+
 end
 
 #Create polygonal mesh with BAMG:
 function TrMesh_cylinder_Create!(MeshFile::String;
-    B1::Float64=1.0, B2::Float64=1.0, H1::Float64=1.0, H2::Float64=1.0, 
-    hCylinder::Float64=0.01, hBound::Float64=0.1, R::Float64=0.25)
-    
+                                 B1::Float64=1.0, B2::Float64=1.0, H1::Float64=1.0, H2::Float64=1.0,
+                                 hCylinder::Float64=0.01, hBound::Float64=0.1, R::Float64=0.25)
+
     #Check file extension:
     MeshFile_length     = length(MeshFile)
     if MeshFile[MeshFile_length-3:MeshFile_length]!=".geo"
         error("MeshFile extension must be .geo")
-    end 
+    end
 
     #Number of points in cylinder:
     N           = Int(ceil(pi*R)/hCylinder)+1
-    
+
     #Number of vertices:
     nVerts      = 4 + 2*N-2
-    
+
     #Create auxiliary file with Bamg input:
     file_ptr 	= open(MeshFile, "w")
     write(file_ptr,"MeshVersionFormatted 0\n")
     write(file_ptr,"Dimension 2\n")
     write(file_ptr,"Vertices $(nVerts)\n")
-    
+
     #Write vertices:
     write(file_ptr, "$(-B1) $(-H1) 1\n")
     write(file_ptr, "$(1.0+B2) $(-H1) 2\n")
@@ -275,7 +283,7 @@ function TrMesh_cylinder_Create!(MeshFile::String;
     for ii=1:N-2
         write(file_ptr, "$(xv[N-ii]) $(-yv[N-ii]) $(4+N+ii)\n")
     end
-    
+
     #Write edges:
     write(file_ptr, "Edges $(nVerts)\n")
     write(file_ptr, "1 2 1\n")
@@ -286,13 +294,13 @@ function TrMesh_cylinder_Create!(MeshFile::String;
         write(file_ptr, "$(4+ii) $(4+ii+1) 5\n")
     end
     write(file_ptr, "$(2*N+2) 5 5\n")
-    
+
     #Force required vertices so the boundary does not disappear:
     write(file_ptr, "RequiredVertices $(nVerts)\n")
     for ii=1:nVerts
         write(file_ptr, "$ii\n")
     end
-    
+
     #Set target h for vertices
     write(file_ptr, "hVertices\n")
     for ii=1:4
@@ -302,15 +310,111 @@ function TrMesh_cylinder_Create!(MeshFile::String;
         write(file_ptr, "$(2.0*hCylinder) ") #Set larger target h so it does not create too many nodes at the bondary
     end
     write(file_ptr,"\n")
-    
+
     #Remove domain inside airfoil:
     write(file_ptr, "SubDomain 1\n")
     write(file_ptr, "2 1 1 10\n")
-    
+
     close(file_ptr)
-    
+
     return
-    
+
+end
+
+function Contour_cylinder(SC::Int; SaveFig::Bool=false, w::Float64=8.50, h::Float64=w*1/2,
+                          PlotVars::Vector{String}=["rho", "v", "p", "M"])
+
+    TickSize                = 6.5
+
+    #Define gas:
+    GasModel                = GasIdeal()
+    GasModel.gamma          = 1.4
+    GasModel.epsilon        = 0.0
+    GasModel.nu             = 0.0
+    GasModel.beta           = 0.0
+    GasModel.kappa_rho_cv   = 0.0
+
+    FileName    = "$(ResUbi)LIRKHyp_SC$(SC).jld2"
+    solver      = load(FileName, "solver")
+
+    for ii=1:length(PlotVars)
+
+        #         figure()
+        #         PlotNodes3D(solver, GasModel, PlotVars[ii])
+
+        #Numerical solution:
+        #         PyPlotFigure(w=w, h=h+0.7, bottom=0.0, top=0.7, left=0.0, right=0.0)
+        #         title(latexstring(LatexString(GasModel, PlotVars[ii])), fontsize=TickSize)
+        PyPlotFigure(w=w, h=h+0.2, bottom=0.1, top=0.1, left=0.0, right=0.0)
+        v_plot  = PlotContour(solver, GasModel, PlotVars[ii], delta=1e-4, Nz=1000, nSubtriangles=5*solver.fes.order)
+        PlotMesh!(solver.mesh, color="w")
+        if PlotVars[ii]=="v"
+            text(-0.95, 0.80, latexstring("|| \\mathbf{v} ||_2"), color="k", fontsize=TickSize)
+        else
+            text(-0.95, 0.80, latexstring(LatexString(GasModel, PlotVars[ii])), color="k", fontsize=7.5)
+        end
+        tick_params(axis="both", which="both", labelsize=TickSize)
+        axis("off")
+        axis("equal")
+        if SaveFig
+            savefig("$(FigUbi)SC$(SC)_Contour_$(PlotVars[ii]).png", dpi=800, pad_inches=0)
+        end
+
+        #Colorbar (Careful: if the colorbar is small, visualization in screen is different
+        #from saved figure).
+        #         PyPlotFigure(w=1.2, h=h+0.7, bottom=0.1, top=0.1+0.7, left=0.7, right=0.2)
+        PyPlotFigure(w=1.2, h=h+0.2, bottom=0.1+0.1, top=0.1+0.1, left=0.7, right=0.2)
+        PyPlotColorbar!(max(0.0,minimum(v_plot)-1e-10), maximum(v_plot)+1e-10, 4, tickformat="%.2f",
+                        ticksize=TickSize)
+        if SaveFig
+            savefig("$(FigUbi)SC$(SC)_Colorbar_$(PlotVars[ii]).png", dpi=800, pad_inches=0)
+        end
+        #         title("", fontsize=10)
+
+        println(PlotVars[ii], ": min=", minimum(v_plot), ", max=", maximum(v_plot))
+
+    end
+
+    return
+
+end
+
+function Mesh_cylinder(SC::Int; SaveFig::Bool=false, w::Float64=8.50, h::Float64=w*1/2)
+
+    FileName    = "$(ResUbi)LIRKHyp_SC$(SC).jld2"
+    solver      = load(FileName, "solver")
+
+    PyPlotFigure(w=w, h=h, bottom=0.0, top=0.0, left=0.0, right=0.0)
+    #     PlotContour(0.0*solver.u[1], solver.fes, cmap="jet", zv=[1.0, 2.0, 3.0]) #Plot in white. Otherwise,
+    PlotMesh!(solver.mesh, color="k")
+    tick_params(axis="both", which="both", labelsize=TickSize)
+    xlim(-1,3)
+    ylim(-1,1)
+    axis("off")
+    #     axis("equal")
+    if SaveFig
+        savefig("$(FigUbi)SC$(SC)_Mesh.png", dpi=800, pad_inches=0)
+    end
+
+    Rlim    = 0.60
+    xlimv   = [-Rlim, Rlim]
+    ylimv   = xlimv
+    hZoom   = h
+    wZoom   = hZoom*(xlimv[2]-xlimv[1])/(ylimv[2]-ylimv[1])
+    #
+    PyPlotFigure(w=wZoom+0.2, h=hZoom, bottom=0.0, top=0.0, left=0.2, right=0.0)
+    #     PlotContour(0.0*solver.u[1], solver.fes, cmap="jet", zv=[1.0, 2.0, 3.0])
+    PlotMesh!(solver.mesh, color="k")
+    xlim(xlimv)
+    ylim(ylimv)
+    tick_params(axis="both", which="both", labelsize=TickSize)
+    axis("off")
+    if SaveFig
+        savefig("$(FigUbi)SC$(SC)_MeshZoom.png", dpi=800, pad_inches=0)
+    end
+
+    return
+
 end
 
 #---------------------------
@@ -332,8 +436,8 @@ Usa el código con precaución.
 • 2. Entity type identifier (always 2 for a 2D geometric edge). [1] (https://www.researchgate.net/publication/228965458_bamg_Bidimensional_anisotropic_mesh_generator)
 • ie_k. The 1-based index of an edge (from your Edges list) that borders the subdomain. [1] (https://www.ljll.fr/hecht/ftp/bamg/bamg.pdf), [2] (https://man.freebsd.org/cgi/man.cgi?query=bamg&sektion=1&manpath=Debian+13.6.0)
 • orient_k. Orientation (1 or -1) indicating which side of edge ie_k the subdomain lies on:
-	• 1 (Left side): As you walk from the edge's start vertex to its end vertex, the subdomain is to your left (standard counter-clockwise interior).
-	• -1 (Right side): As you walk from the start vertex to the end vertex, the subdomain is to your right. [1] (https://www.ljll.fr/hecht/ftp/bamg/bamg.pdf), [2] (https://man.freebsd.org/cgi/man.cgi?query=bamg&sektion=1&manpath=Debian+13.6.0)
+• 1 (Left side): As you walk from the edge's start vertex to its end vertex, the subdomain is to your left (standard counter-clockwise interior).
+• -1 (Right side): As you walk from the start vertex to the end vertex, the subdomain is to your right. [1] (https://www.ljll.fr/hecht/ftp/bamg/bamg.pdf), [2] (https://man.freebsd.org/cgi/man.cgi?query=bamg&sektion=1&manpath=Debian+13.6.0)
 • id_k. An integer reference number (material/region ID) assigned to all mesh elements generated inside that subdomain. [1] (https://www.ljll.fr/hecht/ftp/bamg/bamg.pdf)
 
 Example: Square with an Inner Hole or Inclusion
